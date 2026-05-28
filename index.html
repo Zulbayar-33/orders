@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title> Захиалгын хуудас</title>
+
+<style>
+*{box-sizing:border-box;font-family:Arial}
+body{background:#edf2f7;padding:30px}
+.container{max-width:1000px;margin:auto;background:white;padding:35px;border-radius:20px;box-shadow:0 10px 35px rgba(0,0,0,.1)}
+h1{text-align:center;color:#1b3b6f;margin-bottom:30px}
+label{font-weight:bold;display:block;margin-bottom:8px}
+input,select,textarea{width:100%;padding:12px;border:1px solid #ddd;border-radius:10px;margin-bottom:15px}
+textarea{min-height:100px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px}
+canvas{width:100%;height:200px;border:2px dashed #999;border-radius:12px;background:white;touch-action:none}
+.btn{padding:14px;border:none;border-radius:10px;cursor:pointer;font-size:16px}
+.save{background:#0d6efd;color:white;width:100%;margin-top:20px}
+.clear{background:#ddd;margin-bottom:20px}
+.bank-link{display:none;background:#198754;color:white;text-align:center;padding:14px;border-radius:10px;text-decoration:none;margin-bottom:15px}
+.summary{display:none;margin-top:30px;padding:20px;background:#f4fbff;border-radius:12px}
+@media(max-width:700px){.row,.row3{grid-template-columns:1fr}}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>Захиалгын хуудас</h1>
+
+<label>Захиалагчийн төрөл</label>
+<select id="customerType">
+  <option>Байгууллага</option>
+  <option>Хувь хүн</option>
+</select>
+
+<label>Захиалгын багц</label>
+<select id="pack">
+  <option>Багц 1</option>
+  <option>Багц 2</option>
+  <option>Багц 3</option>
+</select>
+
+<div class="row">
+  <div>
+    <label>Хүний тоо</label>
+    <input id="people" type="number">
+  </div>
+  <div>
+    <label>Урьдчилгаа дүн (₮)</label>
+    <input id="money" type="number">
+  </div>
+</div>
+
+<div class="row3">
+  <div>
+    <label>Огноо</label>
+    <input id="date" type="date">
+  </div>
+  <div>
+    <label>Эхлэх цаг</label>
+    <input id="startTime" type="time">
+  </div>
+  <div>
+    <label>Дуусах цаг</label>
+    <input id="endTime" type="time">
+  </div>
+</div>
+
+<label>Нэмэлт хүсэлт</label>
+<textarea id="note"></textarea>
+
+<label>Харшилдаг хүнсний бүтээгдэхүүн</label>
+<textarea id="allergyFood" placeholder="Жишээ: самар, сүү, өндөг, далайн бүтээгдэхүүн гэх мэт"></textarea>
+
+<div class="row">
+  <div>
+    <label>Урьдчилгаа төлөх хэлбэр</label>
+    <select id="pay">
+      <option>Бэлэн мөнгө</option>
+      <option>Дансаар</option>
+    </select>
+  </div>
+  <div>
+    <label>Khan Bank</label>
+    <a id="bankLink" class="bank-link" href="https://e.khanbank.com/auth/login" target="_blank">
+      Khan Bank-аар төлөх
+    </a>
+  </div>
+</div>
+
+<div class="row">
+  <div>
+    <label>Хөтлөгч</label>
+    <select id="host">
+      <option>Хэрэгтэй</option>
+      <option>Хэрэггүй</option>
+    </select>
+  </div>
+  <div>
+    <label>Давхар</label>
+    <select id="floor">
+      <option>3 давхар</option>
+      <option>4 давхар</option>
+    </select>
+  </div>
+</div>
+
+<hr><br>
+
+<h2>Захиалга өгсөн</h2>
+
+<label>Бүтэн нэр</label>
+<input id="orderName" type="text">
+
+<label>Утас</label>
+<input id="phone" type="tel">
+
+<label>Гарын үсэг</label>
+<canvas id="canvas" width="900" height="200"></canvas>
+
+<button class="btn clear" type="button" onclick="clearCanvas()">Арилгах</button>
+
+<hr><br>
+
+<h2>Захиалга баталгаажуулалт</h2>
+
+<label>Бүтэн нэр</label>
+<input id="confirmName" type="text">
+
+<button class="btn save" type="button" onclick="submitForm()">Захиалга хадгалах</button>
+
+<div class="summary" id="summary"></div>
+
+</div>
+
+<script>
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxc1exwChiRtJYZwibOhxuBpQbC0ZL63zmXc7te6wif6vkpPHFbj4WnSa6XxQugg6b0KQ/exec";
+
+document.getElementById("pay").onchange = function(){
+  document.getElementById("bankLink").style.display =
+    this.value === "Дансаар" ? "block" : "none";
+};
+
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+let drawing = false;
+
+function getPos(e){
+  const r = canvas.getBoundingClientRect();
+  const t = e.touches ? e.touches[0] : e;
+  return { x: t.clientX - r.left, y: t.clientY - r.top };
+}
+
+function start(e){
+  drawing = true;
+  const p = getPos(e);
+  ctx.beginPath();
+  ctx.moveTo(p.x, p.y);
+}
+
+function move(e){
+  if(!drawing) return;
+  e.preventDefault();
+  const p = getPos(e);
+  ctx.lineTo(p.x, p.y);
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = "black";
+  ctx.lineCap = "round";
+  ctx.stroke();
+}
+
+function stop(){ drawing = false; }
+
+canvas.addEventListener("mousedown", start);
+canvas.addEventListener("mousemove", move);
+canvas.addEventListener("mouseup", stop);
+canvas.addEventListener("mouseleave", stop);
+canvas.addEventListener("touchstart", start);
+canvas.addEventListener("touchmove", move);
+canvas.addEventListener("touchend", stop);
+
+function clearCanvas(){
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+}
+
+function submitForm(){
+  const signature = canvas.toDataURL("image/png");
+
+  const data = {
+    customerType: document.getElementById("customerType").value,
+    pack: document.getElementById("pack").value,
+    people: document.getElementById("people").value,
+    note: document.getElementById("note").value,
+    allergyFood: document.getElementById("allergyFood").value,
+    date: document.getElementById("date").value,
+    startTime: document.getElementById("startTime").value,
+    endTime: document.getElementById("endTime").value,
+    pay: document.getElementById("pay").value,
+    money: document.getElementById("money").value,
+    host: document.getElementById("host").value,
+    floor: document.getElementById("floor").value,
+    orderName: document.getElementById("orderName").value,
+    phone: document.getElementById("phone").value,
+    confirmName: document.getElementById("confirmName").value,
+    signature: signature
+  };
+
+  fetch(SCRIPT_URL, {
+    method: "POST",
+    mode: "no-cors",
+    headers: {"Content-Type":"text/plain"},
+    body: JSON.stringify(data)
+  })
+  .then(() => {
+    alert("Захиалга амжилттай хадгалагдлаа!");
+
+    document.getElementById("summary").style.display = "block";
+    document.getElementById("summary").innerHTML = `
+      <h2>Захиалга бүртгэгдлээ</h2>
+      <p><b>Захиалагчийн төрөл:</b> ${data.customerType}</p>
+      <p><b>Багц:</b> ${data.pack}</p>
+      <p><b>Хүний тоо:</b> ${data.people}</p>
+      <p><b>Захиалгын өдөр:</b> ${data.date}</p>
+      <p><b>Эхлэх цаг:</b> ${data.startTime}</p>
+      <p><b>Дуусах цаг:</b> ${data.endTime}</p>
+      <p><b>Төлбөр:</b> ${data.pay}</p>
+      <p><b>Урьдчилгаа:</b> ${data.money} ₮</p>
+      <p><b>Харшилдаг хүнсний бүтээгдэхүүн:</b> ${data.allergyFood}</p>
+      <p><b>Хөтлөгч:</b> ${data.host}</p>
+      <p><b>Давхар:</b> ${data.floor}</p>
+      <p><b>Захиалга өгсөн:</b> ${data.orderName}</p>
+      <p><b>Утас:</b> ${data.phone}</p>
+      <p><b>Баталгаажуулсан:</b> ${data.confirmName}</p>
+      <h3>Гарын үсэг</h3>
+      <img src="${signature}" style="width:300px;border:1px solid #ccc;">
+    `;
+
+    window.scrollTo({top:9999, behavior:"smooth"});
+  })
+  .catch(error => {
+    alert("Алдаа гарлаа");
+    console.error(error);
+  });
+}
+</script>
+
+</body>
+</html>
